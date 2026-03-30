@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Italy Transformation</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Transform">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0a0a0a;
+      color: #e4e4e7;
+      font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 20px;
+      padding-top: env(safe-area-inset-top, 20px);
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    /* Header */
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .date-label { font-size: 11px; letter-spacing: 4px; color: #71717a; text-transform: uppercase; }
+    .status-area { display: flex; align-items: center; gap: 8px; }
+    .save-status { font-size: 10px; transition: opacity 0.3s; }
+    .btn-reset {
+      background: none; border: 1px solid #27272a; color: #52525b;
+      font-size: 10px; font-family: inherit; padding: 4px 8px;
+      border-radius: 4px; cursor: pointer;
+    }
+    h1 {
+      font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #4ade80, #60a5fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin: 0;
+    }
+    .subtitle { font-size: 13px; color: #71717a; margin-top: 4px; }
+
+    /* Progress */
+    .progress { margin: 24px 0; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 11px; color: #71717a; margin-bottom: 6px; }
+    .progress-bar { height: 6px; background: #27272a; border-radius: 3px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; border-radius: 3px; transition: width 0.4s ease;
+      background: linear-gradient(90deg, #4ade80, #60a5fa);
+    }
+
+    /* Week Selector */
+    .weeks { display: flex; gap: 6px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    .weeks::-webkit-scrollbar { display: none; }
+    .week-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #27272a;
+      background: #18181b; color: #71717a; font-size: 12px;
+      font-family: inherit; cursor: pointer; white-space: nowrap;
+      font-weight: 400; transition: all 0.2s; position: relative; flex-shrink: 0;
+    }
+    .week-btn.active { border-color: #4ade80; background: #1a3a2a; color: #4ade80; font-weight: 700; }
+    .week-badge {
+      position: absolute; top: -4px; right: -4px;
+      font-size: 9px; font-weight: 800; width: 16px; height: 16px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      color: #000;
+    }
+    .week-badge.complete { background: #4ade80; }
+    .week-badge.partial { background: #f97316; }
+
+    /* Week Header */
+    .week-header {
+      background: #18181b; border: 1px solid #27272a;
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: baseline;
+    }
+    .week-title { font-size: 16px; font-weight: 700; }
+    .week-dates { font-size: 12px; color: #71717a; margin-top: 2px; }
+    .week-focus { font-size: 11px; color: #a1a1aa; text-align: right; max-width: 50%; }
+
+    /* Tabs */
+    .tabs { display: flex; margin-bottom: 16px; }
+    .tab {
+      flex: 1; padding: 10px 0; background: transparent; border: 1px solid #27272a;
+      color: #52525b; font-size: 12px; font-family: inherit; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 1.5px; font-weight: 400;
+    }
+    .tab:first-child { border-radius: 8px 0 0 8px; }
+    .tab:last-child { border-radius: 0 8px 8px 0; }
+    .tab.active { background: #27272a; color: #e4e4e7; font-weight: 700; }
+
+    /* Day Cards */
+    .days { display: flex; flex-direction: column; gap: 8px; }
+    .day-card {
+      border: 1px solid #27272a; border-radius: 10px; padding: 14px;
+      cursor: pointer; transition: all 0.2s; position: relative;
+      -webkit-user-select: none; user-select: none;
+    }
+    .day-card.done { background: #1a2a1a !important; border-color: #166534; opacity: 0.7; }
+    .day-card .check { position: absolute; top: 10px; right: 12px; font-size: 16px; display: none; }
+    .day-card.done .check { display: block; }
+    .day-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .day-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+    }
+    .day-label { font-size: 14px; font-weight: 600; }
+    .day-detail { font-size: 12px; color: #a1a1aa; line-height: 1.5; }
+    .day-card.done .day-detail { text-decoration: line-through; }
+    .day-calories { font-size: 11px; color: #52525b; margin-top: 6px; }
+
+    /* Type colors */
+    .day-card.type-run { background: #1a3a2a; }
+    .day-card.type-lift { background: #1a2a3a; }
+    .day-card.type-rest { background: #2a2a2a; }
+    .day-card.type-both { background: #2a1a3a; }
+    .badge-run { background: #166534; color: #4ade80; }
+    .badge-lift { background: #1e3a5f; color: #60a5fa; }
+    .badge-rest { background: #3f3f46; color: #a1a1aa; }
+    .badge-both { background: #4c1d95; color: #c084fc; }
+
+    /* Nutrition */
+    .macros { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .macro-card {
+      background: #18181b; border: 1px solid #27272a; border-radius: 10px;
+      padding: 12px 8px; text-align: center;
+    }
+    .macro-val { font-size: 14px; font-weight: 700; }
+    .macro-label { font-size: 10px; color: #71717a; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+    .meal-card { background: #18181b; border: 1px solid #27272a; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .meal-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .meal-name { font-size: 13px; font-weight: 700; }
+    .meal-time { font-size: 11px; color: #52525b; }
+    .meal-option { font-size: 12px; color: #a1a1aa; line-height: 1.6; padding: 6px 0; }
+    .meal-option + .meal-option { border-top: 1px solid #27272a; }
+    .meal-arrow { color: #4ade80; margin-right: 8px; }
+
+    /* Rules */
+    .rules-card { background: #18181b; border: 1px solid #27272a; border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+    .rules-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .rule-item { font-size: 12px; color: #a1a1aa; line-height: 1.6; padding: 8px 0; }
+    .rule-item + .rule-item { border-top: 1px solid #27272a; }
+    .rule-num { color: #f97316; font-weight: 700; margin-right: 8px; }
+    .expect-week { color: #60a5fa; font-weight: 700; }
+    .target-card {
+      background: linear-gradient(135deg, #1a2a1a, #1a2a3a);
+      border: 1px solid #27272a; border-radius: 10px; padding: 16px; text-align: center;
+    }
+    .target-icon { font-size: 20px; margin-bottom: 6px; }
+    .target-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .target-text { font-size: 12px; color: #a1a1aa; line-height: 1.6; }
+
+    /* Footer */
+    .footer {
+      margin-top: 24px; padding: 12px 0; border-top: 1px solid #1a1a1a;
+      font-size: 11px; color: #3f3f46; text-align: center;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container" id="app"></div>
+
+  <script>
+    const WEEKS = [
+      {
+        week: 1, dates: "Mar 30 – Apr 5", theme: "Foundation",
+        focus: "Build habits, ease into routine, clean up diet",
+        schedule: [
+          { day: "Mon", type: "run", label: "Easy Run", detail: "20 min easy pace (conversational). Focus on just getting out the door.", calories: "~200" },
+          { day: "Tue", type: "lift", label: "Upper Body A", detail: "Bench Press 3×10 · Bent-Over Rows 3×10 · Overhead Press 3×10 · Lat Pulldowns 3×12 · Bicep Curls 3×12 · Tricep Dips 3×12", calories: "~250" },
+          { day: "Wed", type: "rest", label: "Active Recovery", detail: "20-30 min walk or light stretching. Stay moving but don't push it.", calories: "~100" },
+          { day: "Thu", type: "lift", label: "Lower Body A", detail: "Squats 3×10 · Romanian Deadlifts 3×10 · Leg Press 3×12 · Walking Lunges 3×10/leg · Calf Raises 3×15 · Plank 3×30s", calories: "~300" },
+          { day: "Fri", type: "run", label: "Easy Run", detail: "25 min easy pace. Slightly longer than Monday. Find your rhythm.", calories: "~250" },
+          { day: "Sat", type: "lift", label: "Push/Pull/Core", detail: "Incline DB Press 3×10 · Cable Rows 3×12 · DB Shoulder Press 3×10 · Face Pulls 3×15 · Hanging Knee Raises 3×12 · Russian Twists 3×15", calories: "~250" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Full rest day. Meal prep for the week ahead. Hydrate well.", calories: "0" }
+        ]
+      },
+      {
+        week: 2, dates: "Apr 6 – Apr 12", theme: "Ramp Up",
+        focus: "Increase run duration, add intensity to lifts",
+        schedule: [
+          { day: "Mon", type: "run", label: "Steady Run", detail: "25 min at a moderate effort. Push slightly past comfortable.", calories: "~250" },
+          { day: "Tue", type: "lift", label: "Upper Body A", detail: "Bench Press 4×8 · Bent-Over Rows 4×8 · Overhead Press 3×10 · Lat Pulldowns 3×12 · Hammer Curls 3×12 · Skull Crushers 3×12", calories: "~280" },
+          { day: "Wed", type: "rest", label: "Active Recovery / Swim", detail: "Optional: 20-30 min easy swim laps. Otherwise walk or stretch.", calories: "~150" },
+          { day: "Thu", type: "lift", label: "Lower Body A", detail: "Squats 4×8 · Deadlifts 3×8 · Bulgarian Split Squats 3×10/leg · Leg Curls 3×12 · Calf Raises 3×15 · Ab Wheel 3×10", calories: "~320" },
+          { day: "Fri", type: "run", label: "Intervals", detail: "5 min warmup · 6× (1 min hard / 1 min walk) · 5 min cooldown. Total ~22 min.", calories: "~280" },
+          { day: "Sat", type: "lift", label: "Full Body", detail: "DB Bench 3×10 · Barbell Rows 3×10 · Goblet Squats 3×12 · Arnold Press 3×10 · Cable Flyes 3×12 · Plank 3×45s", calories: "~280" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Rest and meal prep. Review the week — what worked, what didn't.", calories: "0" }
+        ]
+      },
+      {
+        week: 3, dates: "Apr 13 – Apr 19", theme: "Push Phase",
+        focus: "Longer runs, heavier lifts, tighten nutrition",
+        schedule: [
+          { day: "Mon", type: "run", label: "Steady Run", detail: "30 min moderate effort. You should be finding your groove by now.", calories: "~300" },
+          { day: "Tue", type: "lift", label: "Chest & Back", detail: "Bench Press 4×8 · Incline DB Press 3×10 · Cable Rows 4×10 · Pull-Ups (assisted if needed) 3×max · DB Pullovers 3×12 · Plank 3×45s", calories: "~300" },
+          { day: "Wed", type: "run", label: "Easy Recovery Run", detail: "20 min very easy pace. This is your 3rd run day now — keep it gentle.", calories: "~200" },
+          { day: "Thu", type: "lift", label: "Legs & Core", detail: "Front Squats 4×8 · Romanian Deadlifts 4×8 · Leg Press 3×12 · Walking Lunges 3×12/leg · Hanging Leg Raises 3×12 · Cable Woodchops 3×12", calories: "~320" },
+          { day: "Fri", type: "run", label: "Tempo Run", detail: "5 min warmup · 15 min at 'comfortably hard' pace · 5 min cooldown.", calories: "~300" },
+          { day: "Sat", type: "lift", label: "Shoulders & Arms", detail: "OHP 4×8 · Lateral Raises 3×15 · Face Pulls 3×15 · Barbell Curls 3×10 · Tricep Pushdowns 3×12 · Dips 3×max", calories: "~250" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Rest, stretch, meal prep. You're almost halfway.", calories: "0" }
+        ]
+      },
+      {
+        week: 4, dates: "Apr 20 – Apr 26", theme: "Deload Lite",
+        focus: "Slightly reduced volume — recover without stopping",
+        schedule: [
+          { day: "Mon", type: "run", label: "Easy Run", detail: "25 min easy pace. This week is about recovery while maintaining habits.", calories: "~250" },
+          { day: "Tue", type: "lift", label: "Upper Body (Light)", detail: "DB Bench 3×10 · Cable Rows 3×10 · Lateral Raises 3×12 · Bicep Curls 3×12 · Tricep Kickbacks 3×12. Use 70-80% of normal weight.", calories: "~220" },
+          { day: "Wed", type: "rest", label: "Swim or Walk", detail: "30 min easy swim or 40 min walk. Active recovery focus.", calories: "~150" },
+          { day: "Thu", type: "lift", label: "Lower Body (Light)", detail: "Goblet Squats 3×12 · RDLs 3×10 (lighter) · Leg Extensions 3×12 · Leg Curls 3×12 · Calf Raises 3×15 · Plank 3×45s", calories: "~250" },
+          { day: "Fri", type: "run", label: "Easy Run", detail: "25 min easy. No intervals this week — let your body catch up.", calories: "~250" },
+          { day: "Sat", type: "lift", label: "Full Body (Moderate)", detail: "Bench Press 3×8 · Pull-Ups 3×max · Squats 3×8 · DB Shoulder Press 3×10 · Ab Circuit 3 rounds", calories: "~260" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Full rest. Mentally reset for the final 3 weeks — the push is coming.", calories: "0" }
+        ]
+      },
+      {
+        week: 5, dates: "Apr 27 – May 3", theme: "Intensity Phase",
+        focus: "Supersets, longer runs, calorie deficit tightened",
+        schedule: [
+          { day: "Mon", type: "run", label: "Tempo Run", detail: "5 min warmup · 20 min at 'comfortably hard' · 5 min cooldown. Total 30 min.", calories: "~320" },
+          { day: "Tue", type: "lift", label: "Upper Supersets", detail: "Superset: Bench + Rows 4×8 · Superset: OHP + Lat Pulldowns 3×10 · Superset: Curls + Dips 3×12 · Plank 3×1min", calories: "~320" },
+          { day: "Wed", type: "run", label: "Easy Run", detail: "25 min easy recovery run. Keep loose between hard days.", calories: "~250" },
+          { day: "Thu", type: "lift", label: "Lower Supersets", detail: "Superset: Squats + RDLs 4×8 · Superset: Leg Press + Leg Curls 3×12 · Superset: Lunges + Calf Raises 3×12 · Hanging Leg Raises 3×15", calories: "~350" },
+          { day: "Fri", type: "run", label: "Intervals", detail: "5 min warmup · 8× (1 min hard / 1 min recovery) · 5 min cooldown. Total ~26 min.", calories: "~300" },
+          { day: "Sat", type: "lift", label: "Full Body Burn", detail: "DB Thrusters 3×12 · Renegade Rows 3×10 · Goblet Squats 3×12 · Push-Ups 3×max · Mountain Climbers 3×20 · Plank 3×1min", calories: "~300" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Rest and recover. Two weeks to go.", calories: "0" }
+        ]
+      },
+      {
+        week: 6, dates: "May 4 – May 10", theme: "Peak Push",
+        focus: "Highest intensity week — max effort across the board",
+        schedule: [
+          { day: "Mon", type: "run", label: "Long Run", detail: "35 min steady effort. Your longest run of the program. Trust your fitness.", calories: "~350" },
+          { day: "Tue", type: "lift", label: "Chest, Back & Core", detail: "Incline Bench 4×8 · Barbell Rows 4×8 · Cable Flyes 3×12 · Pull-Ups 3×max · DB Pullovers 3×12 · Ab Circuit 3 rounds", calories: "~320" },
+          { day: "Wed", type: "both", label: "AM Run / PM Swim", detail: "Morning: 20 min easy run. Evening: 20-30 min swim laps. Double day — manage energy.", calories: "~350" },
+          { day: "Thu", type: "lift", label: "Legs (Heavy)", detail: "Back Squats 4×6 · Deadlifts 4×6 · Bulgarian Splits 3×10/leg · Leg Press 3×10 · Calf Raises 4×15 · Hanging Leg Raises 3×15", calories: "~380" },
+          { day: "Fri", type: "run", label: "Hill Intervals / Incline", detail: "Treadmill: 5 min warmup · 6× (1 min at high incline / 1 min flat) · 5 min cooldown. OR find outdoor hills.", calories: "~300" },
+          { day: "Sat", type: "lift", label: "Shoulders, Arms & Abs", detail: "OHP 4×8 · Lateral Raises 4×12 · Barbell Curls 4×10 · Close-Grip Bench 3×10 · Dips 3×max · Plank Hold 3×1min", calories: "~280" },
+          { day: "Sun", type: "rest", label: "Full Rest", detail: "Rest. ONE WEEK LEFT. Stay locked in.", calories: "0" }
+        ]
+      },
+      {
+        week: 7, dates: "May 11 – May 18", theme: "Final Week",
+        focus: "Maintain intensity early, taper toward travel",
+        schedule: [
+          { day: "Mon", type: "run", label: "Tempo Run", detail: "5 min warmup · 20 min tempo · 5 min cooldown. Give it everything.", calories: "~320" },
+          { day: "Tue", type: "lift", label: "Upper Body Finisher", detail: "Bench 4×8 · Rows 4×8 · OHP 3×10 · Superset: Curls + Tricep Pushdowns 3×12 · Push-Ups to failure", calories: "~300" },
+          { day: "Wed", type: "run", label: "Easy Run", detail: "25 min easy. Start to wind down while maintaining movement.", calories: "~250" },
+          { day: "Thu", type: "lift", label: "Lower Body Finisher", detail: "Squats 4×8 · RDLs 3×10 · Walking Lunges 3×12/leg · Leg Press 3×10 · Core Circuit 3 rounds", calories: "~320" },
+          { day: "Fri", type: "run", label: "Victory Run", detail: "30 min at whatever pace feels good. Celebrate 7 weeks of work.", calories: "~300" },
+          { day: "Sat", type: "lift", label: "Light Full Body Pump", detail: "Light pump session — moderate weight, higher reps. Hit everything. Look good, feel good for travel.", calories: "~250" },
+          { day: "Sun", type: "rest", label: "Rest & Pack", detail: "Rest. Pack for Italy. You did it. 🇮🇹", calories: "0" }
+        ]
+      }
+    ];
+
+    const NUTRITION = {
+      calories: "1,800–1,900", protein: "180-190g", carbs: "80-100g", fat: "80-90g",
+      meals: [
+        { name: "Meal 1 — Morning", time: "~8-9 AM", options: [
+          "3 whole eggs + 2 whites scrambled with spinach & peppers, 1/2 avocado (~400 cal)",
+          "Protein shake (2 scoops whey) + 1 tbsp peanut butter + handful of almonds (~380 cal)",
+          "Greek yogurt (plain, full-fat) + scoop protein powder + walnuts (~400 cal)"
+        ]},
+        { name: "Meal 2 — Lunch", time: "~12-1 PM", options: [
+          "8 oz grilled chicken + big mixed green salad + olive oil dressing + feta (~550 cal)",
+          "Ground turkey lettuce wraps with cheese, salsa, sour cream (~500 cal)",
+          "Steak salad — 6 oz sirloin, arugula, cherry tomatoes, blue cheese crumbles (~520 cal)"
+        ]},
+        { name: "Meal 3 — Post-Workout / Snack", time: "~3-4 PM", options: [
+          "Protein shake + string cheese + handful of almonds (~300 cal)",
+          "Deli turkey roll-ups with cream cheese + celery & ranch (~280 cal)",
+          "Cottage cheese + walnuts + cinnamon (~300 cal)"
+        ]},
+        { name: "Meal 4 — Dinner", time: "~7-8 PM", options: [
+          "8 oz salmon + roasted broccoli & asparagus + butter (~550 cal)",
+          "Chicken thighs (skin on) + cauliflower mash + green beans (~520 cal)",
+          "Bunless burger patties (2) with cheese, bacon, side salad (~550 cal)"
+        ]}
+      ],
+      rules: [
+        "Drink 100+ oz of water daily — carry a bottle everywhere",
+        "No liquid calories: cut soda, juice, alcohol (or limit to 1 drink/week max)",
+        "Black coffee or unsweetened tea are unlimited",
+        "No snacking outside the 4 meals — if hungry, drink water first",
+        "Meal prep Sundays: cook protein in bulk for the week",
+        "Vegas heat = extra water. Add electrolytes on run days"
+      ]
+    };
+
+    const ICONS = { run: "🏃", lift: "🏋️", rest: "😴", both: "🔥" };
+
+    // State
+    let state = { activeWeek: 0, activeTab: "schedule", completed: {} };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem("italy-transform");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.completed = parsed.completed || {};
+          state.activeWeek = parsed.activeWeek || 0;
+        }
+      } catch(e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("italy-transform", JSON.stringify({
+          completed: state.completed,
+          activeWeek: state.activeWeek
+        }));
+      } catch(e) {}
+    }
+
+    function toggleDay(weekIdx, dayIdx) {
+      const key = `${weekIdx}-${dayIdx}`;
+      if (state.completed[key]) { delete state.completed[key]; }
+      else { state.completed[key] = true; }
+      saveState();
+      render();
+    }
+
+    function setWeek(i) { state.activeWeek = i; saveState(); render(); }
+    function setTab(t) { state.activeTab = t; render(); }
+
+    function resetProgress() {
+      if (confirm("Reset all progress? This can't be undone.")) {
+        state.completed = {};
+        localStorage.removeItem("italy-transform");
+        render();
+      }
+    }
+
+    function getStats() {
+      const total = WEEKS.reduce((s, w) => s + w.schedule.length, 0);
+      const done = Object.keys(state.completed).length;
+      return { total, done, pct: Math.round((done / total) * 100) };
+    }
+
+    function weekCompletions(wi) {
+      return WEEKS[wi].schedule.filter((_, di) => state.completed[`${wi}-${di}`]).length;
+    }
+
+    function render() {
+      const stats = getStats();
+      const week = WEEKS[state.activeWeek];
+      const app = document.getElementById("app");
+
+      let html = `
+        <div class="header-row">
+          <div class="date-label">Mar 30 → May 19 · 50 Days</div>
+          <div class="status-area">
+            <button class="btn-reset" onclick="resetProgress()">Reset</button>
+          </div>
+        </div>
+        <h1>ITALY TRANSFORMATION</h1>
+        <div class="subtitle">Target: 1,800 cal/day · Low Carb · 3 Runs + 3 Lifts/week</div>
+
+        <div class="progress">
+          <div class="progress-labels">
+            <span>${stats.done} / ${stats.total} days logged</span>
+            <span>${stats.pct}%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${stats.pct}%"></div></div>
+        </div>
+
+        <div class="weeks">
+          ${WEEKS.map((w, i) => {
+            const c = weekCompletions(i);
+            const badge = c > 0 ? `<span class="week-badge ${c === 7 ? 'complete' : 'partial'}">${c === 7 ? '✓' : c}</span>` : '';
+            return `<button class="week-btn ${state.activeWeek === i ? 'active' : ''}" onclick="setWeek(${i})">W${w.week}${badge}</button>`;
+          }).join('')}
+        </div>
+
+        <div class="week-header">
+          <div>
+            <div class="week-title">Week ${week.week}: ${week.theme}</div>
+            <div class="week-dates">${week.dates}</div>
+          </div>
+          <div class="week-focus">${week.focus}</div>
+        </div>
+
+        <div class="tabs">
+          ${["schedule","nutrition","rules"].map(t =>
+            `<button class="tab ${state.activeTab === t ? 'active' : ''}" onclick="setTab('${t}')">${t}</button>`
+          ).join('')}
+        </div>
+      `;
+
+      if (state.activeTab === "schedule") {
+        html += `<div class="days">`;
+        week.schedule.forEach((d, i) => {
+          const done = state.completed[`${state.activeWeek}-${i}`];
+          html += `
+            <div class="day-card type-${d.type} ${done ? 'done' : ''}" onclick="toggleDay(${state.activeWeek},${i})">
+              <div class="check">✓</div>
+              <div class="day-top">
+                <span class="day-badge badge-${d.type}">${d.day}</span>
+                <span class="day-label">${ICONS[d.type]} ${d.label}</span>
+              </div>
+              <div class="day-detail">${d.detail}</div>
+              ${d.calories !== "0" ? `<div class="day-calories">Est. burn: ${d.calories}</div>` : ''}
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      if (state.activeTab === "nutrition") {
+        const macros = [
+          { label: "Calories", value: NUTRITION.calories, color: "#f97316" },
+          { label: "Protein", value: NUTRITION.protein, color: "#4ade80" },
+          { label: "Carbs", value: NUTRITION.carbs, color: "#60a5fa" },
+          { label: "Fat", value: NUTRITION.fat, color: "#facc15" }
+        ];
+        html += `<div class="macros">${macros.map(m => `
+          <div class="macro-card">
+            <div class="macro-val" style="color:${m.color}">${m.value}</div>
+            <div class="macro-label">${m.label}</div>
+          </div>
+        `).join('')}</div>`;
+
+        NUTRITION.meals.forEach(meal => {
+          html += `<div class="meal-card">
+            <div class="meal-header">
+              <span class="meal-name">${meal.name}</span>
+              <span class="meal-time">${meal.time}</span>
+            </div>
+            ${meal.options.map(opt => `<div class="meal-option"><span class="meal-arrow">→</span>${opt}</div>`).join('')}
+          </div>`;
+        });
+      }
+
+      if (state.activeTab === "rules") {
+        html += `<div class="rules-card">
+          <div class="rules-title">Daily Non-Negotiables</div>
+          ${NUTRITION.rules.map((r, i) => `<div class="rule-item"><span class="rule-num">0${i+1}</span>${r}</div>`).join('')}
+        </div>`;
+
+        const expects = [
+          { wk: "Weeks 1-2", note: "Expect 3-5 lbs drop (mostly water from cutting carbs). Energy may dip — push through." },
+          { wk: "Weeks 3-4", note: "Fat loss kicks in. Clothes start fitting better. Run pace improves. Deload week 4 to recover." },
+          { wk: "Weeks 5-6", note: "Peak intensity. Visible changes in mirror. Supersets and longer runs burn max calories." },
+          { wk: "Week 7", note: "Maintain intensity Mon-Thu, taper Fri-Sun. Light pump Saturday to look full for travel." }
+        ];
+        html += `<div class="rules-card">
+          <div class="rules-title">Weekly Expectations</div>
+          ${expects.map(e => `<div class="rule-item"><span class="expect-week">${e.wk}:</span> ${e.note}</div>`).join('')}
+        </div>`;
+
+        html += `<div class="target-card">
+          <div class="target-icon">🎯</div>
+          <div class="target-title">Realistic 50-Day Target</div>
+          <div class="target-text">8-12 lbs of fat loss · Noticeably leaner chest and midsection · Better posture and energy · Clothes fit looser · Running endurance way up</div>
+        </div>`;
+      }
+
+      html += `<div class="footer">Tap any day to mark complete · Progress saves automatically · 🇮🇹</div>`;
+      app.innerHTML = html;
+    }
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
